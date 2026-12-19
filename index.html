@@ -18,8 +18,11 @@
     .steps { display:grid; gap:10px; padding:0; margin:0; list-style:none; }
     .steps li { display:flex; gap:12px; align-items:center; padding:13px 14px; border-radius:12px; background:#f7f8fc; }
     .number { display:grid; place-items:center; flex:0 0 28px; height:28px; border-radius:50%; background:#e9ecff; color:var(--blue); font-weight:700; }
-    .form { display:flex; gap:10px; }
-    input { flex:1; min-width:0; padding:12px 14px; border:1px solid #d8deea; border-radius:11px; font:inherit; }
+    .form { display:grid; grid-template-columns:minmax(0, 1fr) auto; grid-template-areas:"input save" "count ."; gap:6px 10px; }
+    #note-input { grid-area:input; }
+    .form button { grid-area:save; }
+    .note-count { grid-area:count; margin:0; color:var(--muted); font-size:13px; }
+    input { min-width:0; padding:12px 14px; border:1px solid #d8deea; border-radius:11px; font:inherit; }
     input:focus { outline:3px solid #5268e829; border-color:var(--blue); }
     button { padding:11px 16px; border:0; border-radius:11px; background:var(--blue); color:white; font:inherit; font-weight:700; cursor:pointer; }
     button:hover { filter:brightness(.94); }
@@ -28,7 +31,7 @@
     #log button { padding:6px 10px; background:#eef0f6; color:#4c5870; font-size:13px; }
     .empty { color:var(--muted); font-size:14px; }
     footer { padding:18px 4px; color:var(--muted); text-align:center; font-size:13px; }
-    @media (max-width:520px) { main { margin:20px auto; } header,section { padding:21px; } .form { flex-direction:column; } .form button { width:100%; } }
+    @media (max-width:520px) { main { margin:20px auto; } header,section { padding:21px; } .form { grid-template-columns:minmax(0, 1fr); grid-template-areas:"input" "count" "save"; } }
   </style>
 </head>
 <body>
@@ -51,7 +54,8 @@
     <section>
       <h2>오늘 배운 점 기록하기</h2>
       <form class="form" id="note-form">
-        <input id="note-input" type="text" maxlength="120" placeholder="예: GitHub는 파일의 변경 기록도 저장한다" aria-label="배운 점">
+        <input id="note-input" type="text" maxlength="120" placeholder="예: GitHub는 파일의 변경 기록도 저장한다" aria-label="배운 점" aria-describedby="note-count">
+        <p class="note-count" id="note-count">0 / 120자</p>
         <button type="submit">배운 점 저장</button>
       </form>
       <ul id="log" aria-live="polite"></ul>
@@ -65,6 +69,7 @@
     const storageKey = "ai-study-log";
     const form = document.querySelector("#note-form");
     const input = document.querySelector("#note-input");
+    const noteCount = document.querySelector("#note-count");
     const list = document.querySelector("#log");
     const emptyMessage = document.querySelector("#empty-message");
     let notes = JSON.parse(localStorage.getItem(storageKey) || "[]");
@@ -94,12 +99,20 @@
       renderNotes();
     }
 
+    function updateNoteCount() {
+      noteCount.textContent = `${input.value.length} / ${input.maxLength}자`;
+    }
+
+    input.addEventListener("input", updateNoteCount);
+    updateNoteCount();
+
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const note = input.value.trim();
       if (!note) return;
       notes.unshift(note);
       input.value = "";
+      updateNoteCount();
       saveNotes();
     });
 
