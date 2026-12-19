@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 실습 노트</title>
+  <style>
+    :root { color-scheme: light; --ink:#1d2940; --muted:#66738a; --blue:#5268e8; --line:#e4e9f2; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#f5f7fb; color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+    main { width:min(760px, calc(100% - 32px)); margin:48px auto; }
+    header { padding:30px; border-radius:22px; color:white; background:linear-gradient(125deg,#485bd6,#8a66d8); box-shadow:0 14px 32px #4658c52a; }
+    .eyebrow { margin:0 0 8px; opacity:.82; font-size:14px; }
+    h1 { margin:0; font-size:clamp(28px,6vw,40px); }
+    header p:last-child { margin:12px 0 0; line-height:1.6; opacity:.92; }
+    section { margin-top:20px; padding:24px; border:1px solid var(--line); border-radius:18px; background:white; box-shadow:0 5px 20px #1d294008; }
+    h2 { margin:0 0 16px; font-size:20px; }
+    .steps { display:grid; gap:10px; padding:0; margin:0; list-style:none; }
+    .steps li { display:flex; gap:12px; align-items:center; padding:13px 14px; border-radius:12px; background:#f7f8fc; }
+    .number { display:grid; place-items:center; flex:0 0 28px; height:28px; border-radius:50%; background:#e9ecff; color:var(--blue); font-weight:700; }
+    .form { display:flex; gap:10px; }
+    input { flex:1; min-width:0; padding:12px 14px; border:1px solid #d8deea; border-radius:11px; font:inherit; }
+    input:focus { outline:3px solid #5268e829; border-color:var(--blue); }
+    button { padding:11px 16px; border:0; border-radius:11px; background:var(--blue); color:white; font:inherit; font-weight:700; cursor:pointer; }
+    button:hover { filter:brightness(.94); }
+    #log { display:grid; gap:9px; padding:0; margin:16px 0 0; list-style:none; }
+    #log li { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 14px; border:1px solid var(--line); border-radius:11px; }
+    #log button { padding:6px 10px; background:#eef0f6; color:#4c5870; font-size:13px; }
+    .empty { color:var(--muted); font-size:14px; }
+    footer { padding:18px 4px; color:var(--muted); text-align:center; font-size:13px; }
+    @media (max-width:520px) { main { margin:20px auto; } header,section { padding:21px; } .form { flex-direction:column; } .form button { width:100%; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">작게 배우고, 직접 만들어보기</p>
+      <h1>AI 실습 노트</h1>
+      <p>영상에서 배운 내용을 적고 작은 프로젝트로 연결해보세요.<br>오늘의 한 걸음이 나만의 포트폴리오가 됩니다.</p>
+    </header>
+
+    <section>
+      <h2>이번 실습 순서</h2>
+      <ol class="steps">
+        <li><span class="number">1</span><span>이 페이지를 브라우저에서 열어보기</span></li>
+        <li><span class="number">2</span><span>배운 점을 아래에 한 줄 기록하기</span></li>
+        <li><span class="number">3</span><span>GitHub에 올려 인터넷 주소로 공개하기</span></li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>오늘 배운 점 기록하기</h2>
+      <form class="form" id="note-form">
+        <input id="note-input" type="text" maxlength="120" placeholder="예: GitHub는 파일의 변경 기록도 저장한다" aria-label="배운 점">
+        <button type="submit">기록 추가</button>
+      </form>
+      <ul id="log" aria-live="polite"></ul>
+      <p class="empty" id="empty-message">아직 기록이 없어요. 첫 번째 배운 점을 적어보세요.</p>
+    </section>
+    <footer>이 기록은 현재 사용 중인 브라우저에 저장됩니다.</footer>
+  </main>
+
+  <script>
+    // 브라우저에 저장된 기록을 불러옵니다.
+    const storageKey = "ai-study-log";
+    const form = document.querySelector("#note-form");
+    const input = document.querySelector("#note-input");
+    const list = document.querySelector("#log");
+    const emptyMessage = document.querySelector("#empty-message");
+    let notes = JSON.parse(localStorage.getItem(storageKey) || "[]");
+
+    function renderNotes() {
+      list.replaceChildren();
+      emptyMessage.hidden = notes.length > 0;
+      notes.forEach((note, index) => {
+        const item = document.createElement("li");
+        const text = document.createElement("span");
+        text.textContent = note;
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.textContent = "삭제";
+        removeButton.setAttribute("aria-label", `${index + 1}번째 기록 삭제`);
+        removeButton.addEventListener("click", () => {
+          notes.splice(index, 1);
+          saveNotes();
+        });
+        item.append(text, removeButton);
+        list.append(item);
+      });
+    }
+
+    function saveNotes() {
+      localStorage.setItem(storageKey, JSON.stringify(notes));
+      renderNotes();
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const note = input.value.trim();
+      if (!note) return;
+      notes.unshift(note);
+      input.value = "";
+      saveNotes();
+    });
+
+    renderNotes();
+  </script>
+</body>
+</html>
