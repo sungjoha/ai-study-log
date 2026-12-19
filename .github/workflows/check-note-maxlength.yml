@@ -1,0 +1,50 @@
+name: Check note length
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  check-note-maxlength:
+    name: Check note-input maxlength
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the proposed changes
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Verify the 120-character limit
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+
+          class NoteInputParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.maxlength_values = []
+
+              def handle_starttag(self, tag, attrs):
+                  attributes = dict(attrs)
+                  if tag == "input" and attributes.get("id") == "note-input":
+                      self.maxlength_values.append(attributes.get("maxlength"))
+
+
+          parser = NoteInputParser()
+          parser.feed(Path("index.html").read_text(encoding="utf-8"))
+          parser.close()
+
+          if parser.maxlength_values != ["120"]:
+              raise SystemExit(
+                  'index.html must contain one input with id="note-input" '
+                  'and maxlength="120". '
+                  f"Found maxlength values: {parser.maxlength_values!r}"
+              )
+
+          print('Passed: note-input has maxlength="120".')
+          PY
